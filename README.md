@@ -43,8 +43,8 @@ No personal API key, server, containers, or third-party Python packages are need
 
 ## Updates
 
-- **Scheduled at :23 each hour:** check upstream; download and publish only a new revision. Unchanged runs preserve timestamps.
-- **After each sync attempt:** check public feed freshness. Data older than **3 hours** fails the check.
+- **Scheduled at :23 and :53 each hour:** check upstream; download and publish only a new revision. Unchanged runs preserve timestamps.
+- **After each sync attempt, and separately at :08 and :38 each hour:** check public feed freshness. Data older than **3 hours** fails the check, and the separate check opens or updates a "Public mirror is overdue" issue.
 - Failed conversions preserve the last published feeds. Enable Actions failure notifications and inspect failed runs.
 
 Times are UTC. [GitHub schedules can be delayed, dropped, or disabled](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). UniFi refreshes separately; hourly mirroring does not change its polling interval. Parts may temporarily contain different revisions during a gateway refresh.

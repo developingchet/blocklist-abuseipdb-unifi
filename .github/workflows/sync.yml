@@ -3,8 +3,12 @@ name: Sync AbuseIPDB feeds
 on:
   schedule:
     # borestad schedules updates at :01 and :31 each hour (UTC).
-    # Hourly, offset from upstream's :01 run; freshness is validated separately.
+    # Two attempts an hour, offset from both upstream runs, so one dropped or
+    # delayed schedule event does not leave the mirror a full hour behind.
+    # Unchanged upstream revisions are skipped; freshness.yml checks the
+    # published manifest on its own schedule.
     - cron: "23 * * * *"
+    - cron: "53 * * * *"
   workflow_dispatch:
     inputs:
       force_republish:

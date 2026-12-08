@@ -12,9 +12,12 @@ workflows.
   watchdog, with network calls mocked.
 - `tests/test_publication.py`: runs the publish shell from
   `.github/workflows/sync.yml` against a local bare Git repository.
-- `.github/workflows/sync.yml`: hourly cron at :23 UTC and manual dispatch.
+- `.github/workflows/sync.yml`: cron at :23 and :53 UTC and manual dispatch.
   Scheduled runs publish only when the upstream revision changes; a manual
   dispatch with `force_republish` rebuilds an unchanged revision.
+- `.github/workflows/freshness.yml`: checks the published manifest at :08 and
+  :38 UTC, apart from sync runs, and opens or comments on a "Public mirror is
+  overdue" issue when the check fails.
 - `.github/workflows/test.yml`: runs the suite on pushes to `main` and on every
   pull request, documentation changes included.
 - `docs/OPERATIONS.md`: local conversion commands, recovery and deployment checks.
