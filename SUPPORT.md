@@ -24,4 +24,4 @@ Issues are reviewed as time allows. Include the manifest revision, the affected 
 
 ## Data rights
 
-The MIT license covers the converter and documentation, not the mirrored feed content. Upstream redistribution terms have not been established in this repository; the request is tracked in [#10](https://github.com/developingchet/blocklist-abuseipdb-unifi/issues/10). See [Credits and permission](README.md#credits-and-permission) before publishing another public mirror.
+The MIT license covers the converter and documentation, not the mirrored feed content. No upstream permission to redistribute the feed content has been obtained; see [Data use and removal](README.md#data-use-and-removal) for the terms the feeds are published under, and [Credits and permission](README.md#credits-and-permission) before publishing another public mirror.
