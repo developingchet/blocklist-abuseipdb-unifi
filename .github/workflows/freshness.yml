@@ -1,0 +1,60 @@
+name: Check mirror freshness
+
+# Runs apart from the sync workflow so that missed or delayed sync runs are
+# still noticed: a gap in sync.yml leaves its own health job silent.
+on:
+  schedule:
+    - cron: "8,38 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abuseipdb-feed-freshness
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check public mirror freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/feeds" --jq '.object.sha')"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || { echo 'Invalid published commit'; exit 1; }
+          python3 sync.py --check-url "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$revision/manifest.json"
+
+  alert:
+    needs: check
+    if: failure() && needs.check.result == 'failure'
+    permissions:
+      issues: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Open or update the overdue-mirror issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          title='Public mirror is overdue'
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number,title \
+            --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
+          body="The freshness check failed: manifest.json on the feeds branch is older than three hours, or could not be read. Run: $RUN_URL"
+          if [[ -n "$number" ]]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            body+=$'\n\nClose this issue once a sync run has published a fresh manifest.'
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
