@@ -52,12 +52,14 @@ Names above assume `--output feeds`; other output names use the same naming patt
 GitHub delays and drops schedule events under load, and for this repository it
 started only one to four of the 24 hourly sync events a day. Runs started with
 `workflow_dispatch` are not dropped, so **Dispatch hourly sync**
-(`scheduler.yml`) starts the sync itself: each of its runs dispatches
-**Sync AbuseIPDB feeds** once an hour for five hours, then dispatches the next
-scheduler run. Its concurrency group keeps a single chain, and it holds one
-hosted runner while it waits. Cancelling a scheduler run stops the chain; its
+(`scheduler.yml`) starts the sync itself. Each run waits on the `hourly-sync`
+environment, whose 60-minute wait timer holds the job without a runner, then
+dispatches **Sync AbuseIPDB feeds** and the next scheduler run. Its concurrency
+group keeps a single chain. Cancelling a scheduler run stops the chain; its
 schedule every three hours, a failed freshness check or a manual
-`gh workflow run scheduler.yml` starts it again.
+`gh workflow run scheduler.yml` starts it again. The environment is a
+repository setting: if it is missing, recreate it with
+`gh api -X PUT repos/developingchet/blocklist-abuseipdb-unifi/environments/hourly-sync -F wait_timer=60`.
 
 **Sync AbuseIPDB feeds** also keeps its own schedule at :23 and :53 each hour
 as a fallback. Each run attempts synchronization, then checks public freshness

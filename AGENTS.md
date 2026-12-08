@@ -12,9 +12,10 @@ workflows.
   watchdog, with network calls mocked.
 - `tests/test_publication.py`: runs the publish shell from
   `.github/workflows/sync.yml` against a local bare Git repository.
-- `.github/workflows/scheduler.yml`: dispatches `sync.yml` once an hour for
-  five hours, then dispatches its own next run, because GitHub drops many
-  schedule events; a three-hourly cron restarts the chain if a run is lost.
+- `.github/workflows/scheduler.yml`: waits on the `hourly-sync` environment's
+  60-minute wait timer (no runner held), then dispatches `sync.yml` and its own
+  next run, because GitHub drops many schedule events; a three-hourly cron
+  restarts the chain if a run is lost.
 - `.github/workflows/sync.yml`: cron at :23 and :53 UTC as a fallback, and
   manual dispatch.
   Scheduled runs publish only when the upstream revision changes; a manual
