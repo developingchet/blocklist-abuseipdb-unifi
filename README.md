@@ -69,4 +69,11 @@ Data comes from [borestad](https://github.com/borestad/blocklist-abuseipdb), [Ab
 
 The converter and project documentation are [MIT licensed](LICENSE). That license does not cover mirrored third-party data or grant redistribution rights to it.
 
-**Redistribution status:** no upstream license or written permission covering redistribution of the converted entries is recorded here yet; obtaining it is tracked in [#10](https://github.com/developingchet/blocklist-abuseipdb-unifi/issues/10). Until it is, this repository grants no rights to the feed data: point your own gateway at the published URLs if upstream's and AbuseIPDB's terms allow your use, and do not re-publish the feeds. This section will record the terms once they exist.
+### Data use and removal
+
+The feeds are an unofficial, best-effort convenience copy of data that belongs to its upstream owners. By using them you accept the following:
+
+- **No rights to the data are granted here.** Borestad declares no license for its lists, and no upstream permission to redistribute them has been obtained. Your use of the feed data is governed by the upstream sources' terms, including [AbuseIPDB's terms](https://www.abuseipdb.com/legal), and complying with them is your responsibility. Do not re-publish the feeds.
+- **No warranty.** The feeds are provided "as is", without warranty of any kind, including accuracy, completeness, availability or fitness for a particular purpose. Blocklists can contain addresses that should not be blocked. You decide what your firewall blocks, and the maintainer is not liable for any loss, outage or blocked traffic that results from using them.
+- **No guarantee of continuity.** Publication can stop, change or be removed at any time without notice.
+- **Rights holders:** if you own or license the upstream data and object to this mirror, or want it changed or attributed differently, [open an issue](https://github.com/developingchet/blocklist-abuseipdb-unifi/issues/new/choose) or contact the maintainer through GitHub. The mirror will be changed or taken down promptly on request.
