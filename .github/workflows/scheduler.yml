@@ -1,0 +1,67 @@
+name: Dispatch hourly sync
+
+# GitHub delays and drops schedule events under load; this repository saw one
+# to four of its 24 hourly sync events a day. Runs started with
+# workflow_dispatch are not dropped, so this workflow starts the sync itself:
+# each run dispatches sync.yml once an hour for five hours, then dispatches the
+# next run of this workflow. The concurrency group keeps a single chain; the
+# schedule below only restarts the chain if a run was lost.
+on:
+  schedule:
+    - cron: "11 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abuseipdb-feed-scheduler
+  cancel-in-progress: false
+
+env:
+  ROUNDS: 5
+  INTERVAL_SECONDS: 3600
+
+jobs:
+  dispatch:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      actions: write
+    runs-on: ubuntu-24.04
+    # Five hourly rounds plus dispatch time, inside the six-hour job limit.
+    timeout-minutes: 330
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Dispatch the sync once an hour
+        shell: bash
+        run: |
+          set -euo pipefail
+          dispatch() {
+            for attempt in 1 2 3; do
+              gh workflow run sync.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" && return 0
+              sleep $((attempt * 30))
+            done
+            echo "::warning::Could not dispatch sync.yml at $(date -u '+%H:%M UTC')"
+          }
+          for round in $(seq 1 "$ROUNDS"); do
+            dispatch
+            echo "Round $round of $ROUNDS dispatched at $(date -u '+%Y-%m-%d %H:%M UTC')"
+            sleep "$INTERVAL_SECONDS"
+          done
+
+      # Runs after a failed step too, so one bad round does not end the chain.
+      # A cancelled run is not continued: cancelling a run stops the chain
+      # until the schedule above or a manual dispatch starts it again.
+      - name: Start the next run of this workflow
+        if: success() || failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            gh workflow run scheduler.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" && exit 0
+            sleep $((attempt * 30))
+          done
+          echo '::error::Could not start the next scheduler run; the schedule restarts the chain.'
+          exit 1
