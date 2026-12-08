@@ -68,3 +68,5 @@ Data comes from [borestad](https://github.com/borestad/blocklist-abuseipdb), [Ab
 **Obtain authorization before publishing a public mirror.** Borestad does not declare a license; its permission to publish does not automatically cover redistribution. See [AbuseIPDB's terms](https://www.abuseipdb.com/legal) and [API documentation](https://docs.abuseipdb.com/).
 
 The converter and project documentation are [MIT licensed](LICENSE). That license does not cover mirrored third-party data or grant redistribution rights to it.
+
+**Redistribution status:** no upstream license or written permission covering redistribution of the converted entries is recorded here yet; obtaining it is tracked in [#10](https://github.com/developingchet/blocklist-abuseipdb-unifi/issues/10). Until it is, this repository grants no rights to the feed data: point your own gateway at the published URLs if upstream's and AbuseIPDB's terms allow your use, and do not re-publish the feeds. This section will record the terms once they exist.
