@@ -43,7 +43,7 @@ No personal API key, server, containers, or third-party Python packages are need
 
 ## Updates
 
-- **Scheduled at :23 and :53 each hour:** check upstream; download and publish only a new revision. Unchanged runs preserve timestamps.
+- **Every hour:** a dispatch chain starts the sync once an hour, because GitHub drops many scheduled events; the sync's own :23 and :53 schedule remains as a fallback. Each run checks upstream and downloads and publishes only a new revision. Unchanged runs preserve timestamps.
 - **After each sync attempt, and separately at :08 and :38 each hour:** check public feed freshness. Data older than **3 hours** fails the check, and the separate check opens or updates a "Public mirror is overdue" issue.
 - Failed conversions preserve the last published feeds. Enable Actions failure notifications and inspect failed runs.
 

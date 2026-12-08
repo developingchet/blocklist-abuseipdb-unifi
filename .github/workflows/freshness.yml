@@ -37,10 +37,24 @@ jobs:
     needs: check
     if: failure() && needs.check.result == 'failure'
     permissions:
+      actions: write
       issues: write
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      # A stale manifest usually means sync runs stopped starting. Dispatch one
+      # now and restart the hourly dispatch chain; if the chain is already
+      # running, the scheduler's concurrency group keeps only one.
+      - name: Dispatch a sync and the hourly scheduler
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run sync.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
+          gh workflow run scheduler.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
+
       - name: Open or update the overdue-mirror issue
         env:
           GH_TOKEN: ${{ github.token }}

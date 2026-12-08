@@ -49,25 +49,37 @@ Names above assume `--output feeds`; other output names use the same naming patt
 
 ## Monitoring and deployment checks
 
-**Sync AbuseIPDB feeds** is scheduled at :23 and :53 each hour. Each run
-attempts synchronization, then checks public freshness even when
-synchronization fails. The second schedule entry means one dropped or delayed
-schedule event no longer leaves the mirror a full hour behind; runs share a
-concurrency group, and an unchanged upstream revision is not republished.
+GitHub delays and drops schedule events under load, and for this repository it
+started only one to four of the 24 hourly sync events a day. Runs started with
+`workflow_dispatch` are not dropped, so **Dispatch hourly sync**
+(`scheduler.yml`) starts the sync itself. Each run waits on the `hourly-sync`
+environment, whose 60-minute wait timer holds the job without a runner, then
+dispatches **Sync AbuseIPDB feeds** and the next scheduler run. Its concurrency
+group keeps a single chain. Cancelling a scheduler run stops the chain; its
+schedule every three hours, a failed freshness check or a manual
+`gh workflow run scheduler.yml` starts it again. The environment is a
+repository setting: if it is missing, recreate it with
+`gh api -X PUT repos/developingchet/blocklist-abuseipdb-unifi/environments/hourly-sync -F wait_timer=60`.
+
+**Sync AbuseIPDB feeds** also keeps its own schedule at :23 and :53 each hour
+as a fallback. Each run attempts synchronization, then checks public freshness
+even when synchronization fails; runs share a concurrency group, and an
+unchanged upstream revision is not republished.
 
 **Check mirror freshness** (`freshness.yml`) runs at :08 and :38 each hour on
 its own schedule and only checks the published manifest, so a gap between sync
 runs is still checked. The threshold is the one `sync.py --check-url` enforces:
 `generated_at` and every feed's `upstream_updated_at` must be no older than
-three hours. A failed check opens a "Public mirror is overdue" issue, or
-comments on the open one, and GitHub's failed-run notification goes to the
-maintainer. Close the issue once a sync run has published a fresh manifest.
+three hours. A failed check dispatches a sync and the scheduler, opens a
+"Public mirror is overdue" issue or comments on the open one, and GitHub's
+failed-run notification goes to the maintainer. Close the issue once a sync run
+has published a fresh manifest.
 Both checks resolve the current `feeds` commit before downloading its manifest
 to avoid stale branch-URL caches immediately after publication.
 
-Both workflows still depend on GitHub's cron, which is best effort. When GitHub
-stops delivering schedule events altogether, neither runs. For triggers that do
-not depend on it, invoke
+The dispatch chain needs no schedule event once it runs, but it does need GitHub
+Actions to accept dispatches and start runs; an Actions outage stops it, and
+the freshness check with it. For triggers that do not depend on GitHub, invoke
 `gh workflow run sync.yml --repo developingchet/blocklist-abuseipdb-unifi --ref main`
 from an independently operated scheduler, and monitor `manifest.json` from
 outside GitHub with the same three-hour threshold. A stopped scheduler cannot
