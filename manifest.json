@@ -1,0 +1,291 @@
+{
+  "chunk_size": 100000,
+  "feeds": {
+    "abuseipdb-s100-120d": {
+      "csv": "abuseipdb-s100-120d.csv",
+      "entries": 373105,
+      "sha256_source": "210b54eb9ac8fea34d70cdc3068564130d6ce4bc8dd8db6b12fe116ad7eb69be",
+      "sha256_txt": "a238918186017a32df2d571593a1ac0fcfa29d1ff33f6f775ded67ac806508af",
+      "txt": "abuseipdb-s100-120d.txt",
+      "unifi_parts": [
+        {
+          "entries": 93276,
+          "file": "abuseipdb-s100-120d-unifi-01.txt",
+          "sha256": "9b70ba6c8f8c013975f2704e07a3075055f3bd3ef1a364d24830dd334aab7e09"
+        },
+        {
+          "entries": 93276,
+          "file": "abuseipdb-s100-120d-unifi-02.txt",
+          "sha256": "1ea8cb882d3898df85b06289b411c9121d2bc12423fd65968a424d79f9f254d2"
+        },
+        {
+          "entries": 93276,
+          "file": "abuseipdb-s100-120d-unifi-03.txt",
+          "sha256": "ef46185d3f87aed9c872ffc549f389a1dff9aa3facde87d755975914d34553fd"
+        },
+        {
+          "entries": 93277,
+          "file": "abuseipdb-s100-120d-unifi-04.txt",
+          "sha256": "6a45b003757e34c4e4d7caba8ce1df61d3d78608ca7195380c0c945024bb398d"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:04:56Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-120d.ipv4"
+    },
+    "abuseipdb-s100-14d": {
+      "csv": "abuseipdb-s100-14d.csv",
+      "entries": 148826,
+      "sha256_source": "7cce9d023fb34b918d0fbbbbc126977e9377c289cab6d3a6db403b2ec40f0722",
+      "sha256_txt": "ae07f38d35a184e33de428d49f6233dd5694e3c1fb1e71b0499b3a290fc681b6",
+      "txt": "abuseipdb-s100-14d.txt",
+      "unifi_parts": [
+        {
+          "entries": 74413,
+          "file": "abuseipdb-s100-14d-unifi-01.txt",
+          "sha256": "bc9a384132fed92b43a14af6f786fd7a850e05f51e6ffbc9ff66d7d3eaa13cdf"
+        },
+        {
+          "entries": 74413,
+          "file": "abuseipdb-s100-14d-unifi-02.txt",
+          "sha256": "faddac0ad95cef59c150c0d4de3dea2a481fc90baedfedd09fa4a7c3ce2a7754"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:04:50Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-14d.ipv4"
+    },
+    "abuseipdb-s100-180d": {
+      "csv": "abuseipdb-s100-180d.csv",
+      "entries": 458392,
+      "sha256_source": "2a8cb64634efdb5803456d497e493fc5a26ba1eaea3cfd8df23099bd14a06a38",
+      "sha256_txt": "53795ce3c3b92e93f11d7d847688ed50c6faa64093b0b031163453b6c27948dc",
+      "txt": "abuseipdb-s100-180d.txt",
+      "unifi_parts": [
+        {
+          "entries": 91678,
+          "file": "abuseipdb-s100-180d-unifi-01.txt",
+          "sha256": "2136d775a4e914cc9db7389ac0befa05c0b0e7de93dec93d6121fde77984fb35"
+        },
+        {
+          "entries": 91678,
+          "file": "abuseipdb-s100-180d-unifi-02.txt",
+          "sha256": "0452c715ba1cd5cfdfcf4a70c60951305cb6a5f1e43a9662e73b4132dd191a27"
+        },
+        {
+          "entries": 91679,
+          "file": "abuseipdb-s100-180d-unifi-03.txt",
+          "sha256": "5b500bdf5d5a339958b0b2b651d75320182fa1dea644c52cad72eb2858c16e85"
+        },
+        {
+          "entries": 91678,
+          "file": "abuseipdb-s100-180d-unifi-04.txt",
+          "sha256": "ac34dc48be5aa0617149e074c6c9d8594ae667aff02ced3f4cbd45919f89ab8a"
+        },
+        {
+          "entries": 91679,
+          "file": "abuseipdb-s100-180d-unifi-05.txt",
+          "sha256": "877ee758a31d90b3acead7200750e61b61d546502cd36907dd956643fa2ee9dc"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:04:58Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-180d.ipv4"
+    },
+    "abuseipdb-s100-1d": {
+      "csv": "abuseipdb-s100-1d.csv",
+      "entries": 102600,
+      "sha256_source": "c422cd99b390aff0310cf98329e3aae9508e754b96cacac6b4d1474c6eec5213",
+      "sha256_txt": "d69844515f63a2da09031fb1ad28de62158ae38ea6d9012951b052953166174f",
+      "txt": "abuseipdb-s100-1d.txt",
+      "unifi_parts": [
+        {
+          "entries": 51300,
+          "file": "abuseipdb-s100-1d-unifi-01.txt",
+          "sha256": "d58889cae12c797fc01001f4eb7db4208e5841a4115b495e7debf91e0085dcf2"
+        },
+        {
+          "entries": 51300,
+          "file": "abuseipdb-s100-1d-unifi-02.txt",
+          "sha256": "28f567d7391dd54107ac7d83b44aa87f178228fd356aa14ed0cbfc294b7dc92a"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:04:49Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-1d.ipv4"
+    },
+    "abuseipdb-s100-30d": {
+      "csv": "abuseipdb-s100-30d.csv",
+      "entries": 191425,
+      "sha256_source": "727a35f73258d49d2c77ba8394579ea71800080a978f88b43bb7a3dd2434bb22",
+      "sha256_txt": "e32a05058aaa534978ee7255fbe297cf9cafad0b7b0fdc07a13ede5a717aadb5",
+      "txt": "abuseipdb-s100-30d.txt",
+      "unifi_parts": [
+        {
+          "entries": 95712,
+          "file": "abuseipdb-s100-30d-unifi-01.txt",
+          "sha256": "75dee46a1a67fe238341e08792ce8d8664e25b37ea410d2545a6ca8fbc4e0336"
+        },
+        {
+          "entries": 95713,
+          "file": "abuseipdb-s100-30d-unifi-02.txt",
+          "sha256": "d2e9658cc663bc0d7d2a91e14981f300e8632eb485d92d5b622b71ff2d6b3156"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:04:50Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-30d.ipv4"
+    },
+    "abuseipdb-s100-365d": {
+      "csv": "abuseipdb-s100-365d.csv",
+      "entries": 783728,
+      "sha256_source": "efaadbaf07745fa4f838218736c4c3f4780d73b9885b78360e808866a9158a42",
+      "sha256_txt": "52d6e36ace1cf7fb5e5eaad025b469c2233f13a7f2b920f75ec3166d6703df1b",
+      "txt": "abuseipdb-s100-365d.txt",
+      "unifi_parts": [
+        {
+          "entries": 97966,
+          "file": "abuseipdb-s100-365d-unifi-01.txt",
+          "sha256": "49aa9ffc75babee4302bec91bed5a31c31b4d9b42a11a4c8b090ebe9abb74f87"
+        },
+        {
+          "entries": 97966,
+          "file": "abuseipdb-s100-365d-unifi-02.txt",
+          "sha256": "56bac2376344c203ac24d6b434145ba91e78f7112636d1555364a01fd86ce6cb"
+        },
+        {
+          "entries": 97966,
+          "file": "abuseipdb-s100-365d-unifi-03.txt",
+          "sha256": "5f0e80fcd5e18ee1f0add5067a32d5182889b0e302c676ade3adabf0b9c592e6"
+        },
+        {
+          "entries": 97966,
+          "file": "abuseipdb-s100-365d-unifi-04.txt",
+          "sha256": "e1af6213f2e7ba56d3e7a86b02f5cb6a5912ee717b293bea9c36780eb2bc383e"
+        },
+        {
+          "entries": 97966,
+          "file": "abuseipdb-s100-365d-unifi-05.txt",
+          "sha256": "7cb21fed52095e030444ae951d61a519f45a1ff6cf1a6e5b58b4d62e19d04f68"
+        },
+        {
+          "entries": 97966,
+          "file": "abuseipdb-s100-365d-unifi-06.txt",
+          "sha256": "60b772e883d4b4f689139cc02766196558badd28b859b9b4d1bb3a3e30339da1"
+        },
+        {
+          "entries": 97966,
+          "file": "abuseipdb-s100-365d-unifi-07.txt",
+          "sha256": "ce3a8b478974967e42cc182effdb3d64a4f9192b00530ee450fc3fc9fe0edb2e"
+        },
+        {
+          "entries": 97966,
+          "file": "abuseipdb-s100-365d-unifi-08.txt",
+          "sha256": "618e1b918aec87b87fbfe0a47cf8ffedf7d337d85b6d9b92a8ef5408e6a498b6"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:05:05Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-365d.ipv4"
+    },
+    "abuseipdb-s100-3d": {
+      "csv": "abuseipdb-s100-3d.csv",
+      "entries": 109876,
+      "sha256_source": "cdc1d5dce97a7fb2ffd235c7e5b3f48b51e16828dd7afaa42a8c0c028d71abac",
+      "sha256_txt": "9db49fc1800ddf694de4e99c537319c5bb177628b0d6d8bcda1410e835e6c84e",
+      "txt": "abuseipdb-s100-3d.txt",
+      "unifi_parts": [
+        {
+          "entries": 54938,
+          "file": "abuseipdb-s100-3d-unifi-01.txt",
+          "sha256": "e9ba92dd719f71baa26000054c3270b0ab559afc4e68400dcabb91781806e858"
+        },
+        {
+          "entries": 54938,
+          "file": "abuseipdb-s100-3d-unifi-02.txt",
+          "sha256": "5d753cbcb77e8b6101e4e177851f3d7bf117359ccf325f8b364ad32e584c3422"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:04:49Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-3d.ipv4"
+    },
+    "abuseipdb-s100-60d": {
+      "csv": "abuseipdb-s100-60d.csv",
+      "entries": 246759,
+      "sha256_source": "fffa3674c00bc0862162d302eec6f11c697455664dd0e2c47ec292b4195a2840",
+      "sha256_txt": "bb6c97775a331bee126b448537095cb720390cd6793e6744dcc21f6c923f1693",
+      "txt": "abuseipdb-s100-60d.txt",
+      "unifi_parts": [
+        {
+          "entries": 82253,
+          "file": "abuseipdb-s100-60d-unifi-01.txt",
+          "sha256": "b8c8875fd8ebce59d3e348e6fa8779e45f49e3d55b685a265cfa6c9f881f89d3"
+        },
+        {
+          "entries": 82253,
+          "file": "abuseipdb-s100-60d-unifi-02.txt",
+          "sha256": "b1857d317781890a96e8222709a171015e39eb112a64ed3c5aac75ed37b153db"
+        },
+        {
+          "entries": 82253,
+          "file": "abuseipdb-s100-60d-unifi-03.txt",
+          "sha256": "5b76d200c6806256e768988b4532824b8ae960fc14beced65cea9e7164f072fd"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:04:52Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-60d.ipv4"
+    },
+    "abuseipdb-s100-7d": {
+      "csv": "abuseipdb-s100-7d.csv",
+      "entries": 127006,
+      "sha256_source": "f7a1dd87e037d532c883c23ff319c8c91f37b913dddc485152ef814e1ba65923",
+      "sha256_txt": "77174708699753d5bf69be4b425eea5d9e1b90a28bc27c806afec57e3955cdae",
+      "txt": "abuseipdb-s100-7d.txt",
+      "unifi_parts": [
+        {
+          "entries": 63503,
+          "file": "abuseipdb-s100-7d-unifi-01.txt",
+          "sha256": "6c2e8ee7f865ed5fbe16efde11a23554399a70385a5f03bc31b75ec49f47c86e"
+        },
+        {
+          "entries": 63503,
+          "file": "abuseipdb-s100-7d-unifi-02.txt",
+          "sha256": "00ad70d8ae803922a4eb3dcf81abc471afa598946b1f8798be30f4c02c18bcc9"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:04:49Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-7d.ipv4"
+    },
+    "abuseipdb-s100-90d": {
+      "csv": "abuseipdb-s100-90d.csv",
+      "entries": 302942,
+      "sha256_source": "155ac678df384c373043f6a7d6bffc0752ce4e97a0d46ecf1a0e0318ac31a10e",
+      "sha256_txt": "726a53600058d5e8c02835fc47186b81cb0deed1675ac2d55d59af80c1a35ea4",
+      "txt": "abuseipdb-s100-90d.txt",
+      "unifi_parts": [
+        {
+          "entries": 75735,
+          "file": "abuseipdb-s100-90d-unifi-01.txt",
+          "sha256": "2a94e6d84bc033329450f6e05fcac6b8a6c2bd1c0ddf40bfbbdcf615b95e7643"
+        },
+        {
+          "entries": 75736,
+          "file": "abuseipdb-s100-90d-unifi-02.txt",
+          "sha256": "bb102ede89da603c6d5fd13130c0657c59536113773ea0103fa279ebd99f6b92"
+        },
+        {
+          "entries": 75735,
+          "file": "abuseipdb-s100-90d-unifi-03.txt",
+          "sha256": "26bffda8cf79f22288c54ff621f8546f2377b762f6ea3661c4b305fcded428e5"
+        },
+        {
+          "entries": 75736,
+          "file": "abuseipdb-s100-90d-unifi-04.txt",
+          "sha256": "ca0f46621e6f853809d74076d5c3fe4cca34123417f1c9cd0e033fb45bb99f41"
+        }
+      ],
+      "upstream_updated_at": "2026-12-19T19:04:53Z",
+      "upstream_url": "https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/c426c7d7ad443c1b38653736a03ee66a5d3925ff/abuseipdb-s100-90d.ipv4"
+    }
+  },
+  "generated_at": "2026-12-19T19:24:33Z",
+  "mirror": "Unofficial UniFi TXT/CSV mirror of borestad/blocklist-abuseipdb",
+  "schema_version": 1,
+  "upstream": "borestad/blocklist-abuseipdb",
+  "upstream_revision": "c426c7d7ad443c1b38653736a03ee66a5d3925ff",
+  "upstream_url": "https://github.com/borestad/blocklist-abuseipdb"
+}
