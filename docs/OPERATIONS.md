@@ -29,13 +29,17 @@ Do not delete the published manifest or reset the `feeds` branch. It tracks the 
 
 ## Publication safeguards
 
-All ten inputs come from one pinned upstream commit. Validation rejects invalid entries, duplicates, count mismatches, missing metadata, sources older than three hours, and timestamps more than ten minutes in the future.
+All ten inputs come from one pinned upstream commit. Validation rejects invalid entries, duplicates, count mismatches, missing metadata, sources older than three hours, and timestamps more than ten minutes in the future. It also rejects any address that is not globally routable unicast, and any network broader than /16.
+
+Each window is compared with its entry count in the published manifest (for local runs without `--previous-manifest`, the one in the output directory). A window that lost more than half of its entries or grew more than fivefold is refused. The first run, with no manifest, is not compared. One bad entry or window refuses all ten feeds; nothing is filtered out.
 
 Actions reads the previous manifest before conversion and fetches the full mirror branch only when publication is needed. A lease protects against overwriting concurrent changes. The generated branch contains a single parentless commit, avoiding reachable history growth; old commits remain subject to GitHub's retention and collection policies. Pushes and pull requests run tests without publishing.
 
 ## Recovery
 
 **GitHub Actions:** inspect the failed run, resolve its error, and rerun manually. The last successfully published feeds remain available.
+
+**Refused size change:** check the upstream source first. If the new size is genuine, run **Sync AbuseIPDB feeds** once with **accept_size_change** enabled (`gh workflow run sync.yml -f accept_size_change=true`). Later runs compare against the new sizes. Locally, pass `--accept-size-change`. The other validation rules still apply.
 
 **Local runs:** conversion stages beside the output directory, then renames directories with rollback on installation failure. Unrelated files in the output directory are rejected. Do not serve this directory directly when uninterrupted availability is required: installation has a brief rename gap and is not power-loss transactional.
 

@@ -19,7 +19,9 @@ workflows.
 - `.github/workflows/sync.yml`: cron at :23 and :53 UTC as a fallback, and
   manual dispatch.
   Scheduled runs publish only when the upstream revision changes; a manual
-  dispatch with `force_republish` rebuilds an unchanged revision.
+  dispatch with `force_republish` rebuilds an unchanged revision, and
+  `accept_size_change` publishes a window outside half to five times its
+  published size.
 - `.github/workflows/freshness.yml`: checks the published manifest at :08 and
   :38 UTC, apart from sync runs. When the check fails it dispatches a sync and
   the scheduler, and opens or comments on a "Public mirror is overdue" issue.

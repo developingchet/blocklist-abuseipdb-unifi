@@ -31,7 +31,9 @@ All **10 windows** are published together on the first successful run:
 | `abuseipdb-s100-<days>d.csv` | Same entries, one column, no header |
 | `abuseipdb-s100-<days>d-unifi-01.txt`, `-02.txt`, … | Parts of up to 100,000 entries each |
 
-The feed directory lists every URL and count. Existing part URLs are preserved when counts shrink; **subscribe to any new parts when a window grows**. `manifest.json` records timestamps, hashes, and the upstream commit. Upstream's statistics-only `all` dataset is excluded.
+Parts are filled in order: `-01` holds the first 100,000 entries, `-02` the next 100,000, and so on. The last parts hold what is left, so **part `-02` can be very small**, down to a single entry. A published part URL keeps existing and is never empty when counts shrink; a window that must keep several parts then holds back one entry for each later part.
+
+The feed directory lists every URL and count. **Subscribe to every part of your window, including new ones when it grows**. `manifest.json` records timestamps, hashes, and the upstream commit. Upstream's statistics-only `all` dataset is excluded.
 
 ## Host your own mirror
 
@@ -45,6 +47,7 @@ No personal API key, server, containers, or third-party Python packages are need
 
 - **Every hour:** a dispatch chain starts the sync once an hour, because GitHub drops many scheduled events; the sync's own :23 and :53 schedule remains as a fallback. Each run checks upstream and downloads and publishes only a new revision. Unchanged runs preserve timestamps.
 - **After each sync attempt, and separately at :08 and :38 each hour:** check public feed freshness. Data older than **3 hours** fails the check, and the separate check opens or updates a "Public mirror is overdue" issue.
+- A snapshot is refused as a whole if it lists an address that is not public unicast or a network broader than /16, or if a window lost more than half of its published entries or grew more than fivefold.
 - Failed conversions preserve the last published feeds. Enable Actions failure notifications and inspect failed runs.
 
 Times are UTC. [GitHub schedules can be delayed, dropped, or disabled](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). UniFi refreshes separately; hourly mirroring does not change its polling interval. Parts may temporarily contain different revisions during a gateway refresh.

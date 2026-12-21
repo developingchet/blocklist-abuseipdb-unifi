@@ -16,6 +16,11 @@ on:
         type: boolean
         required: false
         default: false
+      accept_size_change:
+        description: Publish even if a window lost over half its entries or grew over fivefold
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -44,6 +49,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           FORCE_REPUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.force_republish }}
+          ACCEPT_SIZE_CHANGE: ${{ github.event_name == 'workflow_dispatch' && inputs.accept_size_change }}
         shell: bash
         run: |
           set -euo pipefail
@@ -60,6 +66,9 @@ jobs:
           options=(--skip-unchanged)
           if [[ "$FORCE_REPUBLISH" == 'true' ]]; then
             options=()
+          fi
+          if [[ "$ACCEPT_SIZE_CHANGE" == 'true' ]]; then
+            options+=(--accept-size-change)
           fi
           python3 sync.py --output "$RUNNER_TEMP/feeds" "${options[@]}" "${previous[@]}"
 
