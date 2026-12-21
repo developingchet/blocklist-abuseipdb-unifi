@@ -27,7 +27,7 @@ jobs:
     permissions:
       actions: write # dispatch workflows; includes reading the environment
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -60,7 +60,10 @@ jobs:
           done
           if [[ "$timer" =~ ^[1-9][0-9]*$ ]]; then
             dispatch scheduler.yml || status=1
+          elif [[ "$timer" != 0 ]]; then
+            echo "::error::Not starting the next run: could not read the wait timer of the hourly-sync environment"
+            status=1
           else
-            echo "::notice::Not starting the next run: the hourly-sync environment has no readable wait timer. Set it up with: gh api -X PUT repos/$GITHUB_REPOSITORY/environments/hourly-sync -F wait_timer=60"
+            echo "::notice::Not starting the next run: the hourly-sync environment has no wait timer. Set it up with: gh api -X PUT repos/$GITHUB_REPOSITORY/environments/hourly-sync -F wait_timer=60"
           fi
           exit "$status"

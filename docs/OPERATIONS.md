@@ -59,9 +59,9 @@ started only one to four of the 24 hourly sync events a day. Runs started with
 (`scheduler.yml`) starts the sync itself. Each run waits on the `hourly-sync`
 environment, whose 60-minute wait timer holds the job without a runner, then
 dispatches **Sync AbuseIPDB feeds** and the next scheduler run. It first reads
-the environment: without a wait timer above zero, or if the read fails, it
-starts the sync only and prints a notice, because a chain would have no delay
-between runs. Its concurrency group keeps a single chain. Cancelling a scheduler
+the environment: without a wait timer above zero it starts the sync only and
+prints a notice, because a chain would have no delay between runs. If the read
+fails, it also starts only the sync, and the run fails. Its concurrency group keeps a single chain. Cancelling a scheduler
 run stops the chain; its schedule every three hours, a failed freshness check or
 a manual `gh workflow run scheduler.yml` starts it again. The environment is a
 repository setting: if it is missing, recreate it with

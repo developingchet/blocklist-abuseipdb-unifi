@@ -71,14 +71,20 @@ class WorkflowShellTests(unittest.TestCase):
         self.assertIn("gh api repos/example/mirror/environments/hourly-sync", "\n".join(calls))
         self.assertNotIn("::notice::", result.stdout)
 
-    def test_scheduler_without_a_readable_wait_timer_syncs_once_and_stops(self):
-        for timer in ("0", "", "not found"):
+    def test_scheduler_without_a_wait_timer_syncs_once_and_stops(self):
+        result, calls = self.schedule(WAIT_TIMER="0")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.dispatched(calls), ["sync.yml"])
+        self.assertIn("::notice::", result.stdout)
+        self.assertIn("environments/hourly-sync -F wait_timer=60", result.stdout)
+
+    def test_unreadable_wait_timer_syncs_once_and_fails_the_run(self):
+        for timer in ("", "not found"):
             with self.subTest(timer=timer):
                 result, calls = self.schedule(WAIT_TIMER=timer)
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertEqual(self.dispatched(calls), ["sync.yml"])
-                self.assertIn("::notice::", result.stdout)
-                self.assertIn("environments/hourly-sync -F wait_timer=60", result.stdout)
+                self.assertIn("::error::Not starting the next run", result.stdout)
 
     def test_scheduler_keeps_the_chain_when_the_sync_dispatch_fails(self):
         result, calls = self.schedule(WAIT_TIMER="60", BROKEN_WORKFLOW="sync.yml")
