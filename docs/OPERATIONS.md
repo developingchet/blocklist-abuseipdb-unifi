@@ -29,13 +29,17 @@ Do not delete the published manifest or reset the `feeds` branch. It tracks the 
 
 ## Publication safeguards
 
-All ten inputs come from one pinned upstream commit. Validation rejects invalid entries, duplicates, count mismatches, missing metadata, sources older than three hours, and timestamps more than ten minutes in the future.
+All ten inputs come from one pinned upstream commit. Validation rejects invalid entries, duplicates, count mismatches, missing metadata, sources older than three hours, and timestamps more than ten minutes in the future. It also rejects any address that is not globally routable unicast, and any network broader than /16.
+
+Each window is compared with its entry count in the published manifest (for local runs without `--previous-manifest`, the one in the output directory). A window that lost more than half of its entries or grew more than fivefold is refused. The first run, with no manifest, is not compared. One bad entry or window refuses all ten feeds; nothing is filtered out.
 
 Actions reads the previous manifest before conversion and fetches the full mirror branch only when publication is needed. A lease protects against overwriting concurrent changes. The generated branch contains a single parentless commit, avoiding reachable history growth; old commits remain subject to GitHub's retention and collection policies. Pushes and pull requests run tests without publishing.
 
 ## Recovery
 
 **GitHub Actions:** inspect the failed run, resolve its error, and rerun manually. The last successfully published feeds remain available.
+
+**Refused size change:** check the upstream source first. If the new size is genuine, run **Sync AbuseIPDB feeds** once with **accept_size_change** enabled (`gh workflow run sync.yml -f accept_size_change=true`). Later runs compare against the new sizes. Locally, pass `--accept-size-change`. The other validation rules still apply.
 
 **Local runs:** conversion stages beside the output directory, then renames directories with rollback on installation failure. Unrelated files in the output directory are rejected. Do not serve this directory directly when uninterrupted availability is required: installation has a brief rename gap and is not power-loss transactional.
 
@@ -54,10 +58,12 @@ started only one to four of the 24 hourly sync events a day. Runs started with
 `workflow_dispatch` are not dropped, so **Dispatch hourly sync**
 (`scheduler.yml`) starts the sync itself. Each run waits on the `hourly-sync`
 environment, whose 60-minute wait timer holds the job without a runner, then
-dispatches **Sync AbuseIPDB feeds** and the next scheduler run. Its concurrency
-group keeps a single chain. Cancelling a scheduler run stops the chain; its
-schedule every three hours, a failed freshness check or a manual
-`gh workflow run scheduler.yml` starts it again. The environment is a
+dispatches **Sync AbuseIPDB feeds** and the next scheduler run. It first reads
+the environment: without a wait timer above zero it starts the sync only and
+prints a notice, because a chain would have no delay between runs. If the read
+fails, it also starts only the sync, and the run fails. Its concurrency group keeps a single chain. Cancelling a scheduler
+run stops the chain; its schedule every three hours, a failed freshness check or
+a manual `gh workflow run scheduler.yml` starts it again. The environment is a
 repository setting: if it is missing, recreate it with
 `gh api -X PUT repos/developingchet/blocklist-abuseipdb-unifi/environments/hourly-sync -F wait_timer=60`.
 
@@ -71,9 +77,10 @@ its own schedule and only checks the published manifest, so a gap between sync
 runs is still checked. The threshold is the one `sync.py --check-url` enforces:
 `generated_at` and every feed's `upstream_updated_at` must be no older than
 three hours. A failed check dispatches a sync and the scheduler, opens a
-"Public mirror is overdue" issue or comments on the open one, and GitHub's
-failed-run notification goes to the maintainer. Close the issue once a sync run
-has published a fresh manifest.
+"Public mirror is overdue" issue or comments on the open one, even if a dispatch
+fails, and GitHub's failed-run notification goes to the maintainer. The next
+passing check closes the issue. Only issues opened by the workflows' own account
+(`github-actions`) are commented on or closed.
 Both checks resolve the current `feeds` commit before downloading its manifest
 to avoid stale branch-URL caches immediately after publication.
 

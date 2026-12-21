@@ -1,5 +1,6 @@
 import csv
 from datetime import datetime, timedelta, timezone
+import ipaddress
 import json
 import tempfile
 import unittest
@@ -12,6 +13,13 @@ import sync
 from sync import parse_feed, write_feed, latest_upstream_revision
 
 NOW = datetime(2026, 11, 11, 19, 0, tzinfo=timezone.utc)
+is_public_unicast = sync.is_public_unicast
+DOCUMENTATION = tuple(ipaddress.IPv4Network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24"))
+
+
+def accept_documentation_ranges(address):
+    """Let fixtures stand in for public addresses."""
+    return is_public_unicast(address) or any(address in network for network in DOCUMENTATION)
 
 
 def fixture(count=16, updated=NOW):
@@ -25,12 +33,15 @@ class FeedTests(unittest.TestCase):
         clock = patch.object(sync, "utc_now", return_value=NOW)
         clock.start()
         self.addCleanup(clock.stop)
+        ranges = patch.object(sync, "is_public_unicast", accept_documentation_ranges)
+        ranges.start()
+        self.addCleanup(ranges.stop)
 
-    def publish(self, output, count=16, previous=None):
+    def publish(self, output, count=16, previous=None, accept_size_change=False):
         with patch.object(sync, "latest_upstream_revision", return_value="a" * 40), \
                 patch.object(sync, "download", return_value=fixture(count)), \
                 patch.object(sync, "MIN_ENTRIES", 1):
-            sync.synchronize(output, previous)
+            sync.synchronize(output, previous, accept_size_change=accept_size_change)
 
     @staticmethod
     def snapshot(output):
@@ -149,6 +160,7 @@ class FeedTests(unittest.TestCase):
                     self.assertEqual(sync.main(), 0)
                 self.assertEqual(result.read_text(), f"changed={str(changed).lower()}\n")
                 self.assertTrue(convert.call_args.kwargs["skip_unchanged"])
+                self.assertFalse(convert.call_args.kwargs["accept_size_change"])
 
     def test_growth_then_shrink_preserves_parts_using_published_manifest(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(sync, "CHUNK_SIZE", 4), \
@@ -187,7 +199,7 @@ class FeedTests(unittest.TestCase):
             self.assertTrue(all(len(d["unifi_parts"]) == 3 for d in manifest["feeds"].values()))
             before = self.snapshot(output)
             with self.assertRaisesRegex(ValueError, "nonempty parts"):
-                self.publish(output, 2)
+                self.publish(output, 2, accept_size_change=True)
             self.assertEqual(self.snapshot(output), before)
 
     def test_install_failure_rolls_back_old_snapshot(self):
@@ -394,8 +406,7 @@ class FeedTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)
             info = write_feed(output, "boundary", entries)
-            self.assertEqual(len(info["unifi_parts"]), 2)
-            self.assertTrue(all(0 < x["entries"] <= 100_000 for x in info["unifi_parts"]))
+            self.assertEqual([x["entries"] for x in info["unifi_parts"]], [100_000, 1])
             self.assertEqual(
                 sum(len((output / x["file"]).read_text().splitlines()) for x in info["unifi_parts"]),
                 len(entries),
@@ -414,6 +425,77 @@ class FeedTests(unittest.TestCase):
                     entries[:count],
                 )
             self.assertTrue(all((output / f"stable-unifi-{n:02d}.txt").exists() for n in range(1, 9)))
+
+    def test_first_part_keeps_its_entries_when_another_part_appears(self):
+        entries = [f"198.51.100.{i}" for i in range(5)]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sync, "CHUNK_SIZE", 4):
+            output = Path(tmp)
+            write_feed(output, "grow", entries[:4])
+            before = (output / "grow-unifi-01.txt").read_bytes()
+            info = write_feed(output, "grow", entries)
+            self.assertEqual((output / "grow-unifi-01.txt").read_bytes(), before)
+            self.assertEqual([part["entries"] for part in info["unifi_parts"]], [4, 1])
+
+    def test_reserved_parts_fill_in_order_and_none_is_empty(self):
+        entries = [f"198.51.100.{i}" for i in range(9)]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sync, "CHUNK_SIZE", 4):
+            output = Path(tmp)
+            for count, sizes in ((9, [4, 3, 1, 1]), (6, [3, 1, 1, 1]), (4, [1, 1, 1, 1])):
+                with self.subTest(count=count):
+                    info = write_feed(output, "reserved", entries[:count], minimum_parts=4)
+                    self.assertEqual([part["entries"] for part in info["unifi_parts"]], sizes)
+                    self.assertEqual(
+                        [line for part in info["unifi_parts"] for line in
+                         (output / part["file"]).read_text().splitlines()],
+                        entries[:count],
+                    )
+
+    def test_rejects_entries_that_are_not_public_unicast(self):
+        entries = ("0.0.0.0", "10.1.2.3", "10.0.0.0/16", "100.64.0.1", "127.0.0.1", "169.254.1.1",
+                   "172.16.0.1", "192.0.2.1", "192.168.1.1", "224.0.0.1", "239.1.0.0/16", "240.0.0.1",
+                   "255.255.255.255")
+        with patch.object(sync, "is_public_unicast", is_public_unicast):
+            for entry in entries:
+                with self.subTest(entry=entry), self.assertRaisesRegex(ValueError, "not a public unicast"):
+                    parse_feed(f"1.2.3.4\n{entry}\n".encode(), "test")
+
+    def test_rejects_networks_broader_than_a_slash_16(self):
+        for entry in ("0.0.0.0/0", "1.0.0.0/8", "1.2.0.0/15"):
+            with self.subTest(entry=entry), self.assertRaisesRegex(ValueError, "broader than /16"):
+                parse_feed(f"{entry}\n".encode(), "test")
+        self.assertEqual(parse_feed(b"1.2.0.0/16\n5.6.7.8/32\n", "test"), ["1.2.0.0/16", "5.6.7.8/32"])
+
+    def test_window_outside_half_to_fivefold_keeps_published_feeds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "feeds"
+            self.publish(output, 20)
+            before = self.snapshot(output)
+            for count in (9, 101):
+                with self.subTest(count=count), self.assertRaisesRegex(ValueError, "against 20 published"):
+                    self.publish(output, count)
+                self.assertEqual(self.snapshot(output), before)
+            for count in (10, 50):
+                with self.subTest(count=count):
+                    self.publish(output, count)
+
+    def test_size_change_is_measured_against_the_published_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            published, destination = root / "published", root / "next"
+            self.publish(published, 20)
+            with self.assertRaisesRegex(ValueError, "against 20 published"):
+                self.publish(destination, 9, published / "manifest.json")
+            self.assertFalse(destination.exists())
+            self.publish(destination, 9, published / "manifest.json", accept_size_change=True)
+            manifest = json.loads((destination / "manifest.json").read_text())
+            self.assertTrue(all(d["entries"] == 9 for d in manifest["feeds"].values()))
+
+    def test_cli_passes_the_size_change_override(self):
+        with patch.object(sync, "synchronize", return_value=True) as convert, \
+                patch.object(sync.sys, "argv", ["sync.py", "--accept-size-change"]), \
+                patch.dict(sync.os.environ, {}, clear=True):
+            self.assertEqual(sync.main(), 0)
+        self.assertTrue(convert.call_args.kwargs["accept_size_change"])
 
     def test_end_to_end_generates_every_window_and_link_on_first_run(self):
         entries = [f"198.51.100.{n}" for n in range(16)]

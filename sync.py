@@ -30,6 +30,7 @@ MIN_PARTS = {14: 2, 30: 2, 60: 2, 90: 3, 120: 4, 180: 5, 365: 8}
 DEFAULT_REPOSITORY = "developingchet/blocklist-abuseipdb-unifi"
 MAX_BYTES = 90 * 1024 * 1024
 MIN_ENTRIES = 100  # Fail closed on unexpectedly tiny upstream files.
+MIN_PREFIX = 16  # A broader network would block far more than reported addresses.
 COUNT_PATTERN = re.compile(r"^#\s*Number of ips:\s*(\d+)\s*$", re.IGNORECASE)
 UPDATED_PATTERN = re.compile(r"^#\s*Last updated:\s*(.*?)\s*$", re.IGNORECASE)
 MAX_SOURCE_AGE = timedelta(hours=3)
@@ -143,6 +144,10 @@ def latest_upstream_revision() -> str:
     return revision
 
 
+def is_public_unicast(address: ipaddress.IPv4Address) -> bool:
+    return address.is_global and not address.is_multicast
+
+
 def parse_feed(raw: bytes, source_name: str) -> list[str]:
     """Remove comments, preserve original order, and validate every IP/CIDR."""
     try:
@@ -167,12 +172,23 @@ def parse_feed(raw: bytes, source_name: str) -> list[str]:
         try:
             # Require canonical networks; do not expand, truncate, or reinterpret.
             if "/" in ip:
-                if str(ipaddress.IPv4Network(ip, strict=True)) != ip:
+                network = ipaddress.IPv4Network(ip, strict=True)
+                if str(network) != ip:
                     raise ValueError("non-canonical CIDR")
-            elif str(ipaddress.IPv4Address(ip)) != ip:
-                raise ValueError("non-canonical IPv4")
+                prefix, first, last = network.prefixlen, network.network_address, network.broadcast_address
+            else:
+                first = last = ipaddress.IPv4Address(ip)
+                if str(first) != ip:
+                    raise ValueError("non-canonical IPv4")
+                prefix = 32
         except ValueError as exc:
             raise ValueError(f"{source_name}:{line_number}: invalid IPv4 entry: {ip!r}") from exc
+        # Reject the whole snapshot instead of dropping the entry: the mirror
+        # does not filter, and such an entry means the source cannot be trusted.
+        if prefix < MIN_PREFIX:
+            raise ValueError(f"{source_name}:{line_number}: network broader than /{MIN_PREFIX}: {ip!r}")
+        if not (is_public_unicast(first) and is_public_unicast(last)):
+            raise ValueError(f"{source_name}:{line_number}: not a public unicast address: {ip!r}")
         non_comment_count += 1
         entries[ip] = None
 
@@ -200,14 +216,14 @@ def write_feed(output: Path, name: str, entries: list[str], minimum_parts: int =
     parts = max(minimum_parts, math.ceil(len(entries) / CHUNK_SIZE))
     if parts > len(entries):
         raise ValueError(f"{name}: too few entries for {parts} nonempty parts")
+    start = 0
     for index in range(parts):
-        # Balanced partitions retain the original ordering and prevent unused
-        # shard URLs from disappearing when upstream counts briefly shrink.
-        start = len(entries) * index // parts
-        stop = len(entries) * (index + 1) // parts
+        # Fill parts in order, so that a subscriber to the earlier parts keeps a
+        # full list when another part appears. One entry is held back for each
+        # later part, so no established URL turns empty when counts shrink.
+        stop = start + min(CHUNK_SIZE, len(entries) - start - (parts - index - 1))
         part = entries[start:stop]
-        if len(part) > CHUNK_SIZE:
-            raise ValueError(f"{name}: a UniFi part exceeds {CHUNK_SIZE} entries")
+        start = stop
         filename = f"{name}-unifi-{index + 1:02d}.txt"
         content = ("\n".join(part) + "\n").encode("ascii")
         (output / filename).write_bytes(content)
@@ -258,7 +274,8 @@ def write_catalog(output: Path, manifest: dict) -> None:
         "",
         f"Generated: {manifest['generated_at']}. Check source timestamps in the manifest.",
         "UniFi refreshes parts independently; a gateway can temporarily hold mixed revisions.",
-        "When new parts appear, subscribe to every part to retain complete coverage.",
+        "Parts are filled in order, so the last ones can be very small. Subscribe to every part,",
+        "including new ones, to retain complete coverage.",
         "",
         f"Source revision: [`{manifest['upstream_revision']}`]"
         f"(https://github.com/borestad/blocklist-abuseipdb/commit/{manifest['upstream_revision']})",
@@ -270,7 +287,17 @@ def write_catalog(output: Path, manifest: dict) -> None:
     (output / "README.md").write_text("\n".join(lines), encoding="utf-8")
 
 
-def build_snapshot(output: Path, previous: dict, revision: str) -> None:
+def check_size_change(name: str, count: int, published: int) -> None:
+    """Refuse a window that lost more than half of its entries or grew more than fivefold."""
+    if count * 2 < published or count > published * 5:
+        raise ValueError(
+            f"{name}: {count:,} entries against {published:,} published, outside the accepted range "
+            "of half to five times. If the change is genuine, run the sync workflow once with "
+            "accept_size_change (locally: --accept-size-change)"
+        )
+
+
+def build_snapshot(output: Path, previous: dict, revision: str, size_baseline: dict) -> None:
     now = utc_now()
     print(f"Upstream snapshot: {revision}", flush=True)
     manifest = {
@@ -291,6 +318,8 @@ def build_snapshot(output: Path, previous: dict, revision: str) -> None:
         updated = source_updated_at(raw, name, utc_now())
         if len(entries) < MIN_ENTRIES:
             raise ValueError(f"{name}: only {len(entries)} entries, expected at least {MIN_ENTRIES}")
+        if size_baseline:
+            check_size_change(name, len(entries), size_baseline["feeds"][name]["entries"])
         previous_parts = previous.get("feeds", {}).get(name, {}).get("unifi_parts", [])
         details = write_feed(output, name, entries, max(MIN_PARTS.get(days, 1), len(previous_parts)))
         details["upstream_updated_at"] = timestamp(updated)
@@ -303,7 +332,8 @@ def build_snapshot(output: Path, previous: dict, revision: str) -> None:
     write_catalog(output, manifest)
 
 
-def synchronize(output: Path, previous_manifest: Path | None = None, *, skip_unchanged: bool = False) -> bool:
+def synchronize(output: Path, previous_manifest: Path | None = None, *, skip_unchanged: bool = False,
+                accept_size_change: bool = False) -> bool:
     """Stage a whole snapshot; restore the old directory if installation fails.
 
     Directory replacement has a short rename gap, so serve Git-published feeds
@@ -355,7 +385,7 @@ def synchronize(output: Path, previous_manifest: Path | None = None, *, skip_unc
         with tempfile.TemporaryDirectory(prefix=f".{output.name}-", dir=output.parent) as temporary:
             staging = Path(temporary) / "snapshot"
             staging.mkdir()
-            build_snapshot(staging, previous, revision)
+            build_snapshot(staging, previous, revision, {} if accept_size_change else baseline)
             had_output = output.exists()
             if had_output:
                 output.rename(backup)
@@ -418,13 +448,16 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("feeds"), help="Publication directory")
     parser.add_argument("--previous-manifest", type=Path, help="Previous published manifest, for stable part URLs")
     parser.add_argument("--skip-unchanged", action="store_true", help="Skip fresh, already-published upstream revisions")
+    parser.add_argument("--accept-size-change", action="store_true",
+                        help="Publish even if a window lost over half its entries or grew over fivefold")
     parser.add_argument("--check-url", help="Check a published manifest for freshness without publishing")
     args = parser.parse_args()
     try:
         if args.check_url:
             check_health(args.check_url)
         else:
-            changed = synchronize(args.output, args.previous_manifest, skip_unchanged=args.skip_unchanged)
+            changed = synchronize(args.output, args.previous_manifest, skip_unchanged=args.skip_unchanged,
+                                  accept_size_change=args.accept_size_change)
             if result_path := os.environ.get("GITHUB_OUTPUT"):
                 with Path(result_path).open("a", encoding="utf-8") as result:
                     result.write(f"changed={str(changed).lower()}\n")

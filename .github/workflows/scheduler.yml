@@ -5,8 +5,9 @@ name: Dispatch hourly sync
 # workflow_dispatch are not dropped, so this workflow starts the sync itself.
 # Each run waits on the `hourly-sync` environment, whose 60-minute wait timer
 # holds the job without a runner, then dispatches sync.yml and the next run of
-# this workflow. The concurrency group keeps a single chain; the schedule below
-# only restarts the chain if a run was lost.
+# this workflow. Without that timer the run starts only the sync, because a
+# chain would have no delay between runs. The concurrency group keeps a single
+# chain; the schedule below only restarts the chain if a run was lost.
 on:
   schedule:
     - cron: "11 */3 * * *"
@@ -24,9 +25,9 @@ jobs:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     environment: hourly-sync
     permissions:
-      actions: write
+      actions: write # dispatch workflows; includes reading the environment
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -34,6 +35,8 @@ jobs:
       # The next run is started even when the sync dispatch fails, so one bad
       # hour does not end the chain. Cancelling a run stops the chain until the
       # schedule above, a failed freshness check or a manual dispatch starts it.
+      # The wait timer is a repository setting that a copy of these files does
+      # not carry, and GitHub creates a missing environment without one.
       - name: Dispatch the sync and the next scheduler run
         shell: bash
         run: |
@@ -48,5 +51,19 @@ jobs:
           }
           status=0
           dispatch sync.yml || status=1
-          dispatch scheduler.yml || status=1
+          timer=''
+          for attempt in 1 2 3; do
+            timer="$(gh api "repos/$GITHUB_REPOSITORY/environments/hourly-sync" \
+              --jq '[.protection_rules[]? | select(.type == "wait_timer") | .wait_timer] | first // 0')" && break
+            timer=''
+            sleep $((attempt * 20))
+          done
+          if [[ "$timer" =~ ^[1-9][0-9]*$ ]]; then
+            dispatch scheduler.yml || status=1
+          elif [[ "$timer" != 0 ]]; then
+            echo "::error::Not starting the next run: could not read the wait timer of the hourly-sync environment"
+            status=1
+          else
+            echo "::notice::Not starting the next run: the hourly-sync environment has no wait timer. Set it up with: gh api -X PUT repos/$GITHUB_REPOSITORY/environments/hourly-sync -F wait_timer=60"
+          fi
           exit "$status"
