@@ -33,6 +33,31 @@ jobs:
           [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || { echo 'Invalid published commit'; exit 1; }
           python3 sync.py --check-url "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$revision/manifest.json"
 
+  resolve:
+    needs: check
+    if: needs.check.result == 'success'
+    permissions:
+      issues: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Only issues opened with a workflow token are closed; one that a person
+      # filed under the same title stays open.
+      - name: Close the overdue-mirror issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          title='Public mirror is overdue'
+          numbers="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --app github-actions \
+            --search "in:title \"$title\"" --json number,title --jq "map(select(.title == \"$title\")) | .[].number")"
+          for number in $numbers; do
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
+              --comment "The mirror passes the freshness check again. Run: $RUN_URL"
+          done
+
   alert:
     needs: check
     if: failure() && needs.check.result == 'failure'
@@ -40,7 +65,7 @@ jobs:
       actions: write
       issues: write
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       # A stale manifest usually means sync runs stopped starting. Dispatch one
       # now and restart the hourly dispatch chain; if the chain is already
@@ -51,11 +76,23 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         shell: bash
         run: |
-          set -euo pipefail
-          gh workflow run sync.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
-          gh workflow run scheduler.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
+          set -uo pipefail
+          dispatch() {
+            for attempt in 1 2 3; do
+              gh workflow run "$1" --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" && return 0
+              sleep $((attempt * 20))
+            done
+            echo "::error::Could not dispatch $1"
+            return 1
+          }
+          status=0
+          dispatch sync.yml || status=1
+          dispatch scheduler.yml || status=1
+          exit "$status"
 
       - name: Open or update the overdue-mirror issue
+        # A failed recovery dispatch is when the alert matters most.
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -63,12 +100,13 @@ jobs:
         run: |
           set -euo pipefail
           title='Public mirror is overdue'
-          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number,title \
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --app github-actions \
+            --search "in:title \"$title\"" --json number,title \
             --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
           body="The freshness check failed: manifest.json on the feeds branch is older than three hours, or could not be read. Run: $RUN_URL"
           if [[ -n "$number" ]]; then
             gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
           else
-            body+=$'\n\nClose this issue once a sync run has published a fresh manifest.'
+            body+=$'\n\nThe next passing freshness check closes this issue.'
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
           fi

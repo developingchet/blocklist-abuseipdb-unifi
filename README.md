@@ -39,14 +39,21 @@ The feed directory lists every URL and count. **Subscribe to every part of your 
 
 1. Confirm redistribution permission below, then put these files in a **public GitHub repository** with `main` as its default branch. Forks generate URLs for their own repository.
 2. Enable Actions and allow the publishing job to [write repository contents](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions). Allow workflow force updates to the generated `feeds` branch.
-3. Run **Actions → Sync AbuseIPDB feeds → Run workflow**. After it succeeds, open the `feeds` branch for download URLs.
+3. Create the `hourly-sync` environment with a 60-minute [wait timer](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#wait-timer). It is a repository setting, so copying the files does not create it. With the GitHub CLI, signed in as a repository administrator, replace `OWNER/REPOSITORY` with yours:
+
+   ```sh
+   gh api -X PUT repos/OWNER/REPOSITORY/environments/hourly-sync -F wait_timer=60
+   ```
+
+   Without the timer, the hourly dispatch chain does not run and syncs depend on GitHub's schedule events.
+4. Run **Actions → Sync AbuseIPDB feeds → Run workflow**. After it succeeds, open the `feeds` branch for download URLs.
 
 No personal API key, server, containers, or third-party Python packages are needed.
 
 ## Updates
 
-- **Every hour:** a dispatch chain starts the sync once an hour, because GitHub drops many scheduled events; the sync's own :23 and :53 schedule remains as a fallback. Each run checks upstream and downloads and publishes only a new revision. Unchanged runs preserve timestamps.
-- **After each sync attempt, and separately at :08 and :38 each hour:** check public feed freshness. Data older than **3 hours** fails the check, and the separate check opens or updates a "Public mirror is overdue" issue.
+- **Every hour:** a dispatch chain, paced by the `hourly-sync` wait timer, starts the sync once an hour, because GitHub drops many scheduled events; the sync's own :23 and :53 schedule remains as a fallback. Each run checks upstream and downloads and publishes only a new revision. Unchanged runs preserve timestamps.
+- **After each sync attempt, and separately at :08 and :38 each hour:** check public feed freshness. Data older than **3 hours** fails the check, and the separate check opens or updates a "Public mirror is overdue" issue. The next passing check closes it.
 - A snapshot is refused as a whole if it lists an address that is not public unicast or a network broader than /16, or if a window lost more than half of its published entries or grew more than fivefold.
 - Failed conversions preserve the last published feeds. Enable Actions failure notifications and inspect failed runs.
 

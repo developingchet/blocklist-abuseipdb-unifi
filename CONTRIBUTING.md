@@ -13,7 +13,7 @@ the layout and the tested commands.
 
 ## Development
 
-Use Python 3.10+ and Git/Bash for the publication integration test. No third-party
+Use Python 3.10+, and Git/Bash for the publication and workflow tests. No third-party
 runtime packages, live gateway, or API key are required for the test suite.
 
 ```sh
