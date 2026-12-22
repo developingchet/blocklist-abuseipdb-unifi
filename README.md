@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/logo.webp" width="208" alt="A stack of synchronized blocklists">
+</p>
+
 # blocklist-abuseipdb-unifi
 
 [![Sync](https://github.com/developingchet/blocklist-abuseipdb-unifi/actions/workflows/sync.yml/badge.svg?branch=main)](https://github.com/developingchet/blocklist-abuseipdb-unifi/actions/workflows/sync.yml)
